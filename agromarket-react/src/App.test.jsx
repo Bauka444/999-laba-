@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { mockFetch, mockRoutes } from './test/mockFetch';
+import { renderWithProviders } from './test/utils';
 
 const products = [
   { id: 1, name: 'Мёд гречишный', price: 3500, category: 'Мёд' },
@@ -11,7 +12,7 @@ const products = [
 describe('Каталог (App): три состояния экрана', () => {
   test('сначала «Загрузка...», потом товары', async () => {
     mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
 
     expect(screen.getByText(/загрузка/i)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Мёд гречишный' })).toBeInTheDocument();
@@ -22,7 +23,7 @@ describe('Каталог (App): три состояния экрана', () => {
 
   test('запрашивает /products с limit=100', async () => {
     const spy = mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
     await screen.findByRole('heading', { name: 'Мёд гречишный' });
 
     expect(spy).toHaveBeenCalledTimes(2);   // каталог + список в форме заявки
@@ -32,7 +33,7 @@ describe('Каталог (App): три состояния экрана', () => {
   test('ошибка сервера 500: сообщение вместо карточек', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockFetch({ error: 'Внутренняя ошибка сервера' }, 500);
-    render(<App />);
+    renderWithProviders(<App />);
 
     expect(await screen.findByText('Не удалось загрузить товары')).toBeInTheDocument();
     expect(screen.queryByTestId('product-card')).not.toBeInTheDocument();
@@ -41,21 +42,21 @@ describe('Каталог (App): три состояния экрана', () => {
   test('сеть недоступна (fetch отклоняется): то же сообщение об ошибке', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
-    render(<App />);
+    renderWithProviders(<App />);
 
     expect(await screen.findByText('Не удалось загрузить товары')).toBeInTheDocument();
   });
 
   test('сервер вернул []: «Товаров пока нет»', async () => {
     mockFetch([]);
-    render(<App />);
+    renderWithProviders(<App />);
     expect(await screen.findByText('Товаров пока нет')).toBeInTheDocument();
   });
 
   test('поиск фильтрует карточки, а при отсутствии совпадений — «Ничего не найдено»', async () => {
     const user = userEvent.setup();
     mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
     await screen.findByRole('heading', { name: 'Мёд гречишный' });
 
     await user.type(screen.getByRole('searchbox', { name: 'Поиск товара' }), 'пшен');
@@ -69,7 +70,7 @@ describe('Каталог (App): три состояния экрана', () => {
   test('«В корзину» увеличивает счётчик в шапке', async () => {
     const user = userEvent.setup();
     mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
     await screen.findByRole('heading', { name: 'Мёд гречишный' });
     expect(screen.getByText(/Корзина: 0/)).toBeInTheDocument();
 
@@ -84,7 +85,7 @@ describe('Каталог (App): три состояния экрана', () => {
 describe('Роли и токен (App)', () => {
   test('гость видит форму входа и не видит «Новый товар»', async () => {
     mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
     await screen.findByRole('heading', { name: 'Мёд гречишный' });
 
     expect(screen.getByRole('heading', { name: 'Вход' })).toBeInTheDocument();
@@ -98,7 +99,7 @@ describe('Роли и токен (App)', () => {
       '/auth/me': { id: 2, name: 'Айгерим', role: 'user' },
       '/products': products,
     });
-    render(<App />);
+    renderWithProviders(<App />);
 
     expect(await screen.findByText('Айгерим')).toBeInTheDocument();
     const meCall = spy.mock.calls.find(([url]) => String(url).endsWith('/auth/me'));
@@ -110,7 +111,7 @@ describe('Роли и токен (App)', () => {
     localStorage.setItem('token', 'admin-token');
     localStorage.setItem('user', JSON.stringify({ name: 'Админ', role: 'admin' }));
     mockRoutes({ '/auth/me': { id: 1, name: 'Админ', role: 'admin' }, '/products': products });
-    render(<App />);
+    renderWithProviders(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Новый товар' })).toBeInTheDocument();
   });
@@ -120,7 +121,7 @@ describe('Роли и токен (App)', () => {
     localStorage.setItem('token', 'test-token');
     localStorage.setItem('user', JSON.stringify({ name: 'Айгерим', role: 'user' }));
     mockRoutes({ '/auth/me': { id: 2, name: 'Айгерим', role: 'user' }, '/products': products });
-    render(<App />);
+    renderWithProviders(<App />);
 
     await user.click(await screen.findByRole('button', { name: 'Выйти' }));
 
@@ -131,7 +132,7 @@ describe('Роли и токен (App)', () => {
   test('битый JSON в localStorage не роняет приложение', async () => {
     localStorage.setItem('user', '{не json');
     mockFetch(products);
-    render(<App />);
+    renderWithProviders(<App />);
     expect(await screen.findByRole('heading', { name: 'Мёд гречишный' })).toBeInTheDocument();
   });
 });

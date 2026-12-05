@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { CartProvider } from '../context/CartContext';
 import ProductCard from './ProductCard';
+import { renderWithProviders } from '../test/utils';
 
 const product = { id: 1, name: 'Мёд гречишный', price: 3500, category: 'Мёд', image: 'https://img.test/honey.jpg' };
 
 describe('ProductCard', () => {
   test('показывает название, цену и картинку с alt', () => {
-    render(<ProductCard product={product} onAdd={() => {}} />);
+    renderWithProviders(<ProductCard product={product} />);
 
     expect(screen.getByRole('heading', { name: 'Мёд гречишный' })).toBeInTheDocument();
     expect(screen.getByText(/3500 тг/)).toBeInTheDocument();
@@ -14,26 +16,27 @@ describe('ProductCard', () => {
   });
 
   test('без картинки показывает заглушку', () => {
-    render(<ProductCard product={{ ...product, image: null }} onAdd={() => {}} />);
+    renderWithProviders(<ProductCard product={{ ...product, image: null }} />);
     expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining('placehold.co'));
   });
 
-  test('кнопка «В корзину» вызывает onAdd с товаром', async () => {
+  test('кнопка «В корзину» кладёт товар в корзину и показывает «В корзине: 1»', async () => {
     const user = userEvent.setup();
-    const onAdd = vi.fn();   // «шпион»: запоминает, как его вызвали
-    render(<ProductCard product={product} onAdd={onAdd} />);
+    renderWithProviders(<ProductCard product={product} />);
 
     await user.click(screen.getByRole('button', { name: /в корзину/i }));
 
-    expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(onAdd).toHaveBeenCalledWith(product);
+    expect(screen.getByText(/в корзине: 1/i)).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('cart'))).toEqual([
+      { productId: 1, name: 'Мёд гречишный', price: 3500, quantity: 1 },
+    ]);
   });
 
   test('«Товар недели» — бейдж только у featured-карточки', () => {
-    const { rerender } = render(<ProductCard product={product} onAdd={() => {}} featured />);
+    const { rerender } = renderWithProviders(<ProductCard product={product} featured />);
     expect(screen.getByText('Товар недели')).toBeInTheDocument();
 
-    rerender(<ProductCard product={product} onAdd={() => {}} />);
+    rerender(<CartProvider><ProductCard product={product} /></CartProvider>);
     expect(screen.queryByText('Товар недели')).not.toBeInTheDocument();
   });
 });

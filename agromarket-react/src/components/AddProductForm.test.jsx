@@ -21,6 +21,7 @@ describe('AddProductForm', () => {
     expect(options.method).toBe('POST');
     expect(options.headers.Authorization).toBe('Bearer admin-token');
     expect(JSON.parse(options.body).price).toBe(4200);
+    expect(JSON.parse(options.body).stock).toBe(0);   // поле «Остаток» по умолчанию 0
     expect(onAdded).toHaveBeenCalledWith(created);
     expect(screen.getByLabelText('Название')).toHaveValue('');
   });

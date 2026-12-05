@@ -36,4 +36,9 @@ jobs:
           cache-dependency-path: agromarket-server/package-lock.json
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high   # уязвимости, попадающие на продакшен
+      - name: Схема и все миграции на чистую базу (миграции дважды — проверка идемпотентности)
+        run: |
+          npm run db:init
+          npm run db:migrate
+          npm run db:migrate
       - run: npm test
