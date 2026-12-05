@@ -36,6 +36,9 @@ export const productSchema = z.object({
     .max(10_000_000, 'Цена слишком большая'),
   unit: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(20).optional()),
   image: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
+  // остаток на складе (ЛР13); не передан → при создании 0, при замене остаётся прежним
+  stock: z.preprocess(emptyToUndefined, z.coerce.number({ error: 'Остаток должен быть числом' })
+    .int('Остаток — целое число').min(0, 'Остаток не может быть отрицательным').max(1_000_000).optional()),
 });
 
 // Для PATCH: все поля необязательны, но хотя бы одно должно быть
@@ -61,4 +64,21 @@ export const orderStatusSchema = z.object({
   status: z.enum(['new', 'processing', 'done', 'cancelled'], {
     error: 'Допустимые статусы: new, processing, done, cancelled',
   }),
+});
+
+// ---------- Покупки из корзины (ЛР13) ----------
+export const purchaseSchema = z.object({
+  items: z.array(z.object({
+    productId: z.number({ error: 'productId — число' }).int().positive().max(2_147_483_647),
+    quantity: z.number({ error: 'quantity — число' }).int()
+      .min(1, 'Количество — не меньше 1').max(100, 'Не больше 100 штук одного товара'),
+  }), { error: 'Передайте items — список товаров' }).min(1, 'Корзина пуста').max(50, 'Слишком много позиций'),
+  address: z.string({ error: 'Укажите адрес доставки' }).trim()
+    .min(5, 'Укажите адрес доставки').max(200, 'Адрес слишком длинный'),
+});
+
+// Смена статуса заказа администратором (ЛР14). Отмена — отдельный маршрут покупателя,
+// поэтому здесь только «вперёд по конвейеру»
+export const purchaseStatusSchema = z.object({
+  status: z.enum(['confirmed', 'shipped'], { error: 'Допустимые статусы: confirmed, shipped' }),
 });

@@ -5,6 +5,9 @@ import ProductCard from './components/ProductCard';
 import ContactForm from './components/ContactForm';
 import LoginForm from './components/LoginForm.jsx';
 import AddProductForm from './components/AddProductForm.jsx';
+import CartPage from './components/CartPage.jsx';
+import MyOrders from './components/MyOrders.jsx';
+import IncomingOrders from './components/IncomingOrders.jsx';
 import { API_URL, apiFetch } from './api.js';
 
 // Безопасное чтение пользователя: битый JSON в localStorage не должен ронять приложение
@@ -19,7 +22,8 @@ function readStoredUser() {
 function App() {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [cartCount, setCartCount] = useState(0);
+  const [ordersVersion, setOrdersVersion] = useState(0);   // меняется после заказа/отмены → списки обновляются
+  const [createdId, setCreatedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [user, setUser] = useState(readStoredUser);
@@ -47,27 +51,38 @@ function App() {
       .catch(() => {});   // при 401 apiFetch сам выполнит выход
   }, []);
 
-  useEffect(() => {
-    async function loadProducts() {
-      try {
-        const response = await fetch(`${API_URL}/products?limit=100`);
-        if (!response.ok) {
-          throw new Error('Ошибка сервера: ' + response.status);
-        }
-        const data = await response.json();
-        setProducts(data);
-        setLoading(false);
-      } catch (err) {
-        console.error(err);
-        setError('Не удалось загрузить товары');
-        setLoading(false);
+  async function loadProducts() {
+    try {
+      const response = await fetch(`${API_URL}/products?limit=100`);
+      if (!response.ok) {
+        throw new Error('Ошибка сервера: ' + response.status);
       }
+      const data = await response.json();
+      setProducts(data);
+      setError(null);
+      setLoading(false);
+    } catch (err) {
+      console.error(err);
+      setError('Не удалось загрузить товары');
+      setLoading(false);
     }
+  }
+
+  useEffect(() => {
     loadProducts();
   }, []);
 
-  function handleAddToCart() {
-    setCartCount(cartCount + 1);
+  // Заказ оформлен: остатки изменились — перечитываем каталог и список заказов
+  function handleOrdered(id) {
+    setCreatedId(id);
+    setOrdersVersion((v) => v + 1);
+    loadProducts();
+  }
+
+  // Заказ отменён: остатки вернулись
+  function handleOrdersChanged() {
+    setCreatedId(null);
+    loadProducts();
   }
 
   const filteredProducts = products.filter((product) =>
@@ -76,7 +91,7 @@ function App() {
 
   return (
     <>
-      <Header cartCount={cartCount} />
+      <Header />
 
       <div className="auth-bar">
         {user ? (
@@ -121,12 +136,18 @@ function App() {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onAdd={handleAddToCart}
                   featured={product.id === 1}
                 />
               ))}
           </div>
         </section>
+
+        <CartPage user={user} onOrdered={handleOrdered} />
+
+        {user && (
+          <MyOrders refreshKey={ordersVersion} createdId={createdId} onChanged={handleOrdersChanged} />
+        )}
+        {user?.role === 'admin' && <IncomingOrders refreshKey={ordersVersion} />}
 
         <aside id="delivery" className="sidebar">
           <h3>Доставка</h3>

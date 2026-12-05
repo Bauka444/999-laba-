@@ -6,6 +6,7 @@ import { logger } from './middleware/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import productsRouter from './routes/products.js';
 import ordersRouter from './routes/orders.js';
+import purchasesRouter from './routes/purchases.js';
 import authRouter from './routes/auth.js';
 import categoriesRouter from './routes/categories.js';
 
@@ -56,7 +57,8 @@ app.get('/api/about', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
-app.use('/api/orders', ordersRouter);
+app.use('/api/orders', ordersRouter);          // оптовые заявки (ЛР6–7)
+app.use('/api/purchases', purchasesRouter);    // заказы из корзины (ЛР13)
 app.use('/api/categories', categoriesRouter);   // новая функция из части 6
 
 // Сюда доходят только запросы, которые не обработал ни один маршрут

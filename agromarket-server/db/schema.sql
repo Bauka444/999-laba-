@@ -1,5 +1,8 @@
 -- Пересоздаём таблицы с нуля (удобно на время разработки)
 -- Порядок DROP: сначала те, кто ссылается на других
+DROP TABLE IF EXISTS purchase_status_history;   -- миграция 014
+DROP TABLE IF EXISTS purchase_items;   -- таблицы покупок (миграция 013)
+DROP TABLE IF EXISTS purchases;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS products;
 DROP TABLE IF EXISTS users;

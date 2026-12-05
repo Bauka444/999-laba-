@@ -296,3 +296,12 @@ aside[id] {
 .login-form, .admin-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .login-form h3, .admin-form h3 { margin: 0; width: 100%; }
 .admin-form { margin-bottom: 16px; }
+
+/* Корзина и заказы (ЛР13) */
+.cart-page, .orders { grid-column: 1 / -1; background: #fff; border-radius: 8px; padding: 1rem 1.5rem; }
+.cart-page table, .orders table { width: 100%; border-collapse: collapse; }
+.cart-page th, .cart-page td, .orders th, .orders td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #e5e7eb; }
+.checkout-form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+.checkout-form input { flex: 1; min-width: 12rem; padding: .4rem; }
+.order { border: 1px solid #e5e7eb; border-radius: 8px; padding: .5rem 1rem; margin: .75rem 0; }
+a.cart { color: inherit; text-decoration: none; }

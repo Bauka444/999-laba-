@@ -76,3 +76,10 @@ test('вход с неверным паролем показывает ошиб�
   // 401 «Неверный email или пароль»; при 429 (лимит из ЛР7) текст другой, но это тоже ошибка
   await expect(auth.getByRole('alert')).toBeVisible();
 });
+
+// @smoke — ничего не меняет в базе: годится для запуска на продакшене
+test('@smoke корзина открывается и пуста у нового посетителя', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Корзина' })).toBeVisible();
+  await expect(page.getByText(/корзина пуста/i)).toBeVisible();
+});

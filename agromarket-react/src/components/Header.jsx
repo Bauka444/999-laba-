@@ -1,4 +1,7 @@
-function Header({ cartCount = 0 }) {
+import { useCart } from '../context/CartContext';
+
+function Header() {
+  const { count } = useCart();
   return (
     <header className="site-header">
       <a href="#" className="logo">🌾 АгроМаркет</a>
@@ -11,7 +14,7 @@ function Header({ cartCount = 0 }) {
         </ul>
       </nav>
 
-      <div className="cart">🛒 Корзина: {cartCount}</div>
+      <a href="#cart" className="cart">🛒 Корзина: {count}</a>
     </header>
   );
 }
